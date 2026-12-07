@@ -1,0 +1,76 @@
+{
+  "info": {
+    "_postman_id": "2fcfcc86-8258-4dda-a07d-396a4b694e4e",
+    "name": "MY-QUEENBEE Project",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "9319581"
+  },
+  "item": [
+    {
+      "name": "GET /api/hives",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/hives",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "hives"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "GET /api/hives/:id",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/hives/SN-CASA-001",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "hives",
+            "SN-CASA-001"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "POST /api/hives/:id/measures",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n\"hive_id\":\"SN-CASA-001\",\r\n\"site_id\":\"SN-CASA\",\r\n\"timestamp\":\"2026-10-31T23:30:00Z\",\r\n\"position_lat\":12.574284,\r\n\"position_lon\":-16.287301,\r\n\"weight_kg\":36.81,\r\n\"temp_internal_c\":34.2,\r\n\"temp_external_c\":24.7,\r\n\"humidity_pct\":61,\r\n\"acoustic_activity_score\":0.03,\r\n\"battery_pct\":79\r\n}\r\n",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/hives/SN-CASA-001/measures",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "hives",
+            "SN-CASA-001",
+            "measures"
+          ]
+        }
+      },
+      "response": []
+    }
+  ]
+}
