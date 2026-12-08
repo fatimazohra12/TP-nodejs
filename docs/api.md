@@ -1,6 +1,10 @@
 # API Queen Bee
 
 Toutes les erreurs suivent le format RFC 9457 (`application/problem+json`).
+Les entrées sont validées par des schémas Joi : un champ non déclaré est refusé.
+
+Erreurs communes : `400` (donnée ou JSON invalide), `404` (ressource ou route inconnue),
+`409` (la ressource existe déjà), `413` (corps de plus de 1 Mo), `500` (erreur interne, sans détail).
 
 ## GET /api/hives
 
@@ -108,7 +112,7 @@ Ajoute une mesure à l'historique d'une ruche.
   "type": "about:blank",
   "title": "Requête invalide",
   "status": 400,
-  "detail": "Les champs timestamp et weight_kg sont obligatoires."
+  "detail": "timestamp est obligatoire. weight_kg est obligatoire."
 }
 ```
 
@@ -169,7 +173,7 @@ Exemple : `?limit=50&offset=0` renvoie les 50 mesures les plus récentes, `?limi
   "type": "about:blank",
   "title": "Requête invalide",
   "status": 400,
-  "detail": "Le paramètre limit doit être un entier compris entre 1 et 500."
+  "detail": "limit doit être inférieur ou égal à 500."
 }
 ```
 
@@ -238,7 +242,7 @@ Enregistre une inspection saisie sur le terrain, éventuellement hors connexion.
 - facultatifs :
   - `hive_id` : s'il est présent, doit être égal à l'identifiant de la ruche du chemin
   - `queen_present` : booléen
-  - `observations` : texte
+  - `observations` : texte de 2 000 caractères au plus
 
 L'auteur de l'inspection n'est jamais fourni par le client : à partir du jour 2, il sera déduit de l'utilisateur authentifié.
 
@@ -275,7 +279,7 @@ L'auteur de l'inspection n'est jamais fourni par le client : à partir du jour 2
   "type": "about:blank",
   "title": "Requête invalide",
   "status": 400,
-  "detail": "colony_status doit valoir forte, normale, faible ou morte."
+  "detail": "colony_status doit être l'une des valeurs suivantes : forte, normale, faible, morte."
 }
 ```
 

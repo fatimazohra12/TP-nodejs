@@ -54,27 +54,15 @@ test("enregistre une mesure valide", async () => {
   assert.equal(measuresRepository.added.length, 1);
 });
 
-test("refuse un poids hors de sa plage physique", async () => {
+test("refuse une trame qui désigne une autre ruche que le chemin", async () => {
   const measuresRepository = createFakeMeasuresRepository();
   const service = createMeasuresService({ hivesService: fakeHivesService, measuresRepository });
 
   await assert.rejects(
-    service.addMeasure("SN-CASA-001", { ...validMeasure, weight_kg: 500 }),
+    service.addMeasure("SN-CASA-001", { ...validMeasure, hive_id: "SN-CASA-002" }),
     ValidationError,
   );
   assert.equal(measuresRepository.added.length, 0); // rien n'a été enregistré
-});
-
-test('refuse une valeur qui n\'est pas un nombre, comme "abc"', async () => {
-  const service = createMeasuresService({
-    hivesService: fakeHivesService,
-    measuresRepository: createFakeMeasuresRepository(),
-  });
-
-  await assert.rejects(
-    service.addMeasure("SN-CASA-001", { ...validMeasure, weight_kg: "abc" }),
-    ValidationError,
-  );
 });
 
 test("signale une ruche inconnue", async () => {
