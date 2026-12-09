@@ -25,14 +25,18 @@ const fakeHivesService = {
   },
 };
 
-// Faux repository des mesures : il garde simplement ce qu'on lui donne.
+// Faux repository des mesures : imite ON CONFLICT DO NOTHING (hive_id, timestamp).
 function createFakeMeasuresRepository() {
   const added = [];
   return {
     added,
     async add(measure) {
+      const existing = added.find((m) => m.hive_id === measure.hive_id && m.timestamp === measure.timestamp);
+      if (existing) {
+        return { measure: existing, created: false };
+      }
       added.push(measure);
-      return measure;
+      return { measure, created: true };
     },
   };
 }
@@ -49,11 +53,24 @@ test("enregistre une mesure valide", async () => {
   const measuresRepository = createFakeMeasuresRepository();
   const service = createMeasuresService({ hivesService: fakeHivesService, measuresRepository });
 
-  const measure = await service.addMeasure(admin, "SN-CASA-001", validMeasure);
+  const { measure, created } = await service.addMeasure(admin, "SN-CASA-001", validMeasure);
 
   assert.equal(measure.hive_id, "SN-CASA-001");
   assert.equal(measure.timestamp, "2026-10-31T00:00:00Z");
   assert.equal(measure.battery_pct, null); // champ facultatif absent
+  assert.equal(created, true);
+  assert.equal(measuresRepository.added.length, 1);
+});
+
+// TP 8 : rejouer la même trame ne crée pas de doublon.
+test("une trame reçue deux fois n'est enregistrée qu'une fois", async () => {
+  const measuresRepository = createFakeMeasuresRepository();
+  const service = createMeasuresService({ hivesService: fakeHivesService, measuresRepository });
+
+  await service.addMeasure(admin, "SN-CASA-001", validMeasure);
+  const second = await service.addMeasure(admin, "SN-CASA-001", validMeasure);
+
+  assert.equal(second.created, false);
   assert.equal(measuresRepository.added.length, 1);
 });
 

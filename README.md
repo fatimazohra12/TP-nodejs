@@ -21,3 +21,17 @@ Chaque requête ci-dessous a produit une ligne `[accès refusé]` dans le termin
 | Rôle insuffisant | api1.sn-casa@queenbee.test | POST /api/hives/SN-CASA-001/measures {"timestamp":"2026-11-03T09:00:00Z","weight_kg":36.8} | 403 | 403 « Action réservée aux rôles suivants : admin. » |
 | Jeton expiré | admin@queenbee.test | JWT_ACCESS_TTL=10s dans .env, connexion, GET /api/hives après 10 s | 401 | 401 « Jeton d'accès invalide ou expiré. » |
 | Jeton falsifié | admin@queenbee.test | une lettre changée dans la partie centrale du jeton, puis GET /api/hives | 401 | 401 « Jeton d'accès invalide ou expiré. » |
+# TP 8 : synchronisation idempotente
+
+## Règle de conflit retenue
+
+Nous retenons **« le serveur l'emporte »** : quand la version envoyée par l'appareil est périmée, la modification est refusée (statut `conflict`) et la réponse renvoie `current`, l'inspection telle qu'elle est actuellement en base. L'apiculteur ou le coordinateur voit alors les deux versions et choisit ensuite, manuellement, laquelle garder — plutôt que de laisser le serveur écraser une saisie sans le dire.
+
+Si on avait retenu « le dernier qui écrit l'emporte » à la place, la saisie écrasée serait perdue silencieusement : aucune trace de l'ancienne valeur ne resterait en base, et la personne qui l'a entrée hors connexion ne saurait jamais que son observation (par exemple « reine introuvable ») a disparu au profit d'une saisie plus récente mais potentiellement moins fiable (ex. faite par un autre appareil avec une horloge décalée).
+
+## Vérifications
+
+- Mesures et inspections envoyées deux fois (`ON CONFLICT DO NOTHING`) : 201 puis 200, sans doublon en base.
+- Le même lot `tp/tp8-sync/lot.json` envoyé deux fois : `created: 3, rejected: 1` puis `unchanged: 3, rejected: 1`.
+- Une modification valide (`version` correcte) : `updated`, version incrémentée. La même modification rejouée avec la version périmée : `conflict`, avec `current.version` à jour.
+- Lot vide : 400 (le schéma `syncSchema` exige au moins un élément). Un administrateur qui tente `/api/inspections/sync` : 403 (rôle non autorisé).

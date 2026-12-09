@@ -31,7 +31,8 @@ export const measureSchema = Joi.object({
 });
 
 // author_id n'est pas déclaré : un client ne peut donc pas choisir l'auteur.
-export const inspectionSchema = Joi.object({
+// Les champs sont sortis dans un objet pour servir aussi à syncSchema (TP 8).
+const inspectionFields = {
   id: Joi.string().guid().required(),
   hive_id: Joi.string(),
   inspected_at: Joi.date().iso().max("now").required()
@@ -39,6 +40,23 @@ export const inspectionSchema = Joi.object({
   colony_status: Joi.string().valid(...COLONY_STATUSES).required(),
   queen_present: Joi.boolean().allow(null),
   observations: Joi.string().max(2000).allow("", null),
+};
+
+export const inspectionSchema = Joi.object(inspectionFields);
+
+// TP 8 : lot envoyé par l'application mobile. Chaque inspection précise sa ruche
+// (hive_id obligatoire, contrairement à inspectionSchema) ; version n'est là que
+// pour une modification d'une inspection déjà synchronisée.
+export const syncSchema = Joi.object({
+  inspections: Joi.array()
+    .items(Joi.object({
+      ...inspectionFields,
+      hive_id: Joi.string().required(),
+      version: Joi.number().integer().min(1),
+    }))
+    .min(1)
+    .max(500)
+    .required(),
 });
 
 // tlds: { allow: false } : sinon les adresses en .test du jeu de données seraient refusées.
