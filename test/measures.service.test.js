@@ -12,13 +12,16 @@ import assert from "node:assert/strict";
 import { createMeasuresService } from "../src/services/measures.service.js";
 import { NotFoundError, ValidationError } from "../src/errors.js";
 
+// Depuis le TP 7, chaque méthode de service reçoit l'utilisateur en premier paramètre.
+const admin = { id: "u-admin", role: "admin", site_id: null };
+
 // Faux service des ruches : une seule ruche existe.
 const fakeHivesService = {
-  async getHive(id) {
+  async getHive(user, id) {
     if (id !== "SN-CASA-001") {
       throw new NotFoundError(`Aucune ruche ne porte l'identifiant ${id}.`);
     }
-    return { id: "SN-CASA-001", site_id: "SN-CASA" };
+    return { id: "SN-CASA-001", site_id: "SN-CASA", owner_id: "u-api1" };
   },
 };
 
@@ -46,7 +49,7 @@ test("enregistre une mesure valide", async () => {
   const measuresRepository = createFakeMeasuresRepository();
   const service = createMeasuresService({ hivesService: fakeHivesService, measuresRepository });
 
-  const measure = await service.addMeasure("SN-CASA-001", validMeasure);
+  const measure = await service.addMeasure(admin, "SN-CASA-001", validMeasure);
 
   assert.equal(measure.hive_id, "SN-CASA-001");
   assert.equal(measure.timestamp, "2026-10-31T00:00:00Z");
@@ -59,7 +62,7 @@ test("refuse une trame qui désigne une autre ruche que le chemin", async () => 
   const service = createMeasuresService({ hivesService: fakeHivesService, measuresRepository });
 
   await assert.rejects(
-    service.addMeasure("SN-CASA-001", { ...validMeasure, hive_id: "SN-CASA-002" }),
+    service.addMeasure(admin, "SN-CASA-001", { ...validMeasure, hive_id: "SN-CASA-002" }),
     ValidationError,
   );
   assert.equal(measuresRepository.added.length, 0); // rien n'a été enregistré
@@ -71,5 +74,5 @@ test("signale une ruche inconnue", async () => {
     measuresRepository: createFakeMeasuresRepository(),
   });
 
-  await assert.rejects(service.addMeasure("SN-CASA-999", validMeasure), NotFoundError);
+  await assert.rejects(service.addMeasure(admin, "SN-CASA-999", validMeasure), NotFoundError);
 });

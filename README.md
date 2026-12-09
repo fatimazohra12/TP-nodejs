@@ -9,3 +9,15 @@
 3. **`pool.connect()`.** Une transaction (`BEGIN … COMMIT`) doit se dérouler sur une seule et même connexion. Avec `pool.query()`, chaque appel peut être servi par une connexion différente du pool : le `BEGIN` ne s'appliquerait pas aux requêtes suivantes, et le `COMMIT` ou le `ROLLBACK` non plus.
 
 4. **`release()` absent du `finally`.** Chaque erreur laisserait une connexion empruntée sans jamais la rendre au pool. Avec un pool de 10 connexions, dix erreurs de suite les épuisent toutes : les requêtes suivantes attendent 5 secondes (`connectionTimeoutMillis`) puis échouent, et l'API ne peut plus parler à la base.
+# TP 7 : authentification et contrôle d'accès
+
+## Journal des requêtes interdites
+
+Chaque requête ci-dessous a produit une ligne `[accès refusé]` dans le terminal du serveur.
+
+| Requête interdite | Connecté en | Comment la produire | Code attendu | Code obtenu |
+|---|---|---|---|---|
+| Ressource d'un autre site | coord.sn-casa@queenbee.test | GET /api/hives?site_id=CI-AGBO | 403 | 403 « Vous n'avez pas accès au site CI-AGBO. » |
+| Rôle insuffisant | api1.sn-casa@queenbee.test | POST /api/hives/SN-CASA-001/measures {"timestamp":"2026-11-03T09:00:00Z","weight_kg":36.8} | 403 | 403 « Action réservée aux rôles suivants : admin. » |
+| Jeton expiré | admin@queenbee.test | JWT_ACCESS_TTL=10s dans .env, connexion, GET /api/hives après 10 s | 401 | 401 « Jeton d'accès invalide ou expiré. » |
+| Jeton falsifié | admin@queenbee.test | une lettre changée dans la partie centrale du jeton, puis GET /api/hives | 401 | 401 « Jeton d'accès invalide ou expiré. » |

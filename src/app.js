@@ -14,21 +14,29 @@ import morgan from "morgan";
 
 import { requestLogger } from "./middlewares/requestLogger.js";
 import { notFoundHandler, errorHandler } from "./middlewares/errorHandler.js";
+import { createRequireAuth } from "./middlewares/auth.js";
+import { config } from "./config.js";
 import { createHivesService } from "./services/hives.service.js";
 import { createMeasuresService } from "./services/measures.service.js";
 import { createInspectionsService } from "./services/inspections.service.js";
+import { createAuthService } from "./services/auth.service.js";
 import { createHivesController } from "./controllers/hives.controller.js";
+import { createAuthController } from "./controllers/auth.controller.js";
 import { createHivesRouter } from "./routes/hives/hives.router.js";
+import { createAuthRouter } from "./routes/auth/auth.router.js";
 
-export function createApp({ hivesRepository, measuresRepository, inspectionsRepository }) {
+export function createApp({ hivesRepository, measuresRepository, inspectionsRepository, usersRepository }) {
   // 1. Les services reçoivent leurs dépendances.
   // measuresService et inspectionsService utilisent hivesService pour vérifier qu'une ruche existe.
   const hivesService = createHivesService({ hivesRepository });
   const measuresService = createMeasuresService({ hivesService, measuresRepository });
   const inspectionsService = createInspectionsService({ hivesService, inspectionsRepository });
+  const authService = createAuthService({ usersRepository, auth: config.auth });
+  const requireAuth = createRequireAuth(authService);
 
-  // 2. Le contrôleur reçoit les services, jamais les repositories.
+  // 2. Les contrôleurs reçoivent les services, jamais les repositories.
   const hivesController = createHivesController({ hivesService, measuresService, inspectionsService });
+  const authController = createAuthController({ authService });
 
   // 3. L'application Express. Les intergiciels s'exécutent dans l'ordre où ils sont
   // déclarés : la journalisation vient en premier pour voir passer toutes les requêtes.
@@ -43,7 +51,8 @@ export function createApp({ hivesRepository, measuresRepository, inspectionsRepo
     res.json({ status: "ok", uptime: process.uptime() });
   });
 
-  app.use("/api/hives", createHivesRouter(hivesController));
+  app.use("/api/auth", createAuthRouter({ controller: authController, requireAuth }));
+  app.use("/api/hives", createHivesRouter({ controller: hivesController, requireAuth }));
 
   // Toujours en dernier : route inconnue, puis erreurs.
   app.use(notFoundHandler);

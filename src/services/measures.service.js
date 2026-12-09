@@ -4,9 +4,9 @@ import { ValidationError } from "../errors.js";
 
 export function createMeasuresService({ hivesService, measuresRepository }) {
   return {
-    async listMeasures(hiveId, { limit, offset }) {
-      // Lève une NotFoundError si la ruche n'existe pas.
-      const hive = await hivesService.getHive(hiveId);
+    async listMeasures(user, hiveId, { limit, offset }) {
+      // Lève une NotFoundError si la ruche n'existe pas, ForbiddenError si hors droits.
+      const hive = await hivesService.getHive(user, hiveId);
       const items = await measuresRepository.findByHive(hive.id, { limit, offset });
 
       // L'enveloppe { items, limit, offset } permettra d'ajouter un curseur au jour 3
@@ -14,8 +14,8 @@ export function createMeasuresService({ hivesService, measuresRepository }) {
       return { items, limit, offset };
     },
 
-    async addMeasure(hiveId, body) {
-      const hive = await hivesService.getHive(hiveId);
+    async addMeasure(user, hiveId, body) {
+      const hive = await hivesService.getHive(user, hiveId);
 
       // Les champs, types et plages sont déjà vérifiés par measureSchema.
       // Reste la règle qui a besoin de la ruche.

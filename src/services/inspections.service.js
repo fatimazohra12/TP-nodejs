@@ -4,13 +4,13 @@ import { ValidationError } from "../errors.js";
 
 export function createInspectionsService({ hivesService, inspectionsRepository }) {
   return {
-    async listInspections(hiveId) {
-      const hive = await hivesService.getHive(hiveId);
+    async listInspections(user, hiveId) {
+      const hive = await hivesService.getHive(user, hiveId);
       return inspectionsRepository.findByHive(hive.id);
     },
 
-    async addInspection(hiveId, body) {
-      const hive = await hivesService.getHive(hiveId);
+    async addInspection(user, hiveId, body) {
+      const hive = await hivesService.getHive(user, hiveId);
 
       // Les champs sont déjà vérifiés par inspectionSchema.
       // Reste la règle qui a besoin de la ruche.
@@ -18,11 +18,12 @@ export function createInspectionsService({ hivesService, inspectionsRepository }
         throw new ValidationError(`Le hive_id du corps (${body.hive_id}) ne correspond pas à la ruche ${hive.id}.`);
       }
 
-      // L'auteur n'est jamais lu dans le corps : par la suite, il viendra du jeton d'authentification.
+      // L'auteur vient du jeton d'authentification, jamais du corps.
       // created_at est l'heure d'arrivée sur le serveur : ici, new Date() est le bon choix.
       const inspection = {
         id: body.id,
         hive_id: hive.id,
+        author_id: user.id,
         inspected_at: body.inspected_at,
         colony_status: body.colony_status,
         queen_present: body.queen_present ?? null,
